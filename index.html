@@ -522,13 +522,17 @@ function fechaCL(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return
 function nuevoId() { return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
 // ---------- datos ----------
-const VERSION_DATOS = "20";
+const VERSION_DATOS = "21";
 // Versión de la app: al publicar cambios se sube APP_VERSION aquí y en version.json, y se agrega una entrada en CAMBIOS
-const APP_VERSION = "2026-11-21.2";
+const APP_VERSION = "2026-11-21.3";
 // Autoría (se muestra al pie de la app, en las hojas impresas y en los Excel exportados)
 const AUTORIA = "© 2026 Emilio Alejandro Espinoza Sotomayor · Estudiante de Nutrición y Dietética, Universidad San Sebastián, sede De la Patagonia · Todos los derechos reservados. Prohibida su reproducción, distribución o modificación, total o parcial, sin autorización escrita del autor.";
 window.AUTORIA = AUTORIA;
 const CAMBIOS = [
+  { v: "2026-11-21.3", fecha: "21-11-2026", items: [
+    "Ciclo vital: «Sobrescribir ciclo vital» ahora dice qué es cada opción (AD = adulto 19-64 años, no adolescente). Un adolescente de 10 a 18 años es NNA y se calcula solo según la edad.",
+    "Si el ciclo vital se cambió a mano y no calza con la edad, aparece un aviso en Datos del paciente y en el panel de resultados, con un botón «Volver a automático».",
+    "«EMP del adulto» indica que se aplica desde los 15 años, para que no se confunda con el ciclo vital."] },
   { v: "2026-11-21.2", fecha: "21-11-2026", items: [
     "Requerimientos: se muestra la fórmula con los valores reemplazados, por ejemplo (15,057 × 70 + 692,2) × 1,4 = 2.444 kcal/día, para revisar que esté bien usada. Aparece destacada para la fórmula usada (con el ajuste ± % o kcal, si lo hay) y debajo del nombre de cada fórmula en la tabla comparativa. También en gestante y nodriza."] },
   { v: "2026-11-21.1", fecha: "21-11-2026", items: [
@@ -994,6 +998,10 @@ function opciones(f, v) {
   // un valor guardado con una opción antigua (p. ej. «Técnica / superior») se sigue mostrando
   return typeof v === "string" && v && !o.includes(v) ? o.concat([v]) : o;
 }
+// Etiquetas claras del ciclo vital (AD se confundía con «adolescente»)
+const CICLO_ETQ = { "Automático": "Automático (según la edad)", NNA: "NNA · niño, niña o adolescente (< 19 años)", AD: "AD · adulto (19-64 años)", AM: "AM · adulto mayor (≥ 65 años)" };
+const CICLO_NOM = { NNA: "NNA (niño, niña o adolescente)", AD: "AD (adulto)", AM: "AM (adulto mayor)" };
+function cicloDistinto(R) { return R.Ciclo_Manual && R.Ciclo_Manual !== "Automático" && R.Ciclo_Auto && R.Ciclo_Manual !== R.Ciclo_Auto; }
 function campoHTML(k) {
   const f = CAMPOS[k], D = datos(), v = D[k], id = "f_" + k;
   if (!f) return "";
@@ -1005,7 +1013,8 @@ function campoHTML(k) {
       return `<div class="campo" data-campo="${k}"><span class="lbl" id="l_${k}" data-lbl="${k}">${esc(f.label)}</span>
         <div class="seg" role="radiogroup" aria-labelledby="l_${k}">${ops.map((o, i) => `<label><input type="radio" name="${id}" id="${id}_${i}" data-k="${k}" value="${esc(o)}" ${v === o ? "checked" : ""}>${esc(o)}</label>`).join("")}</div></div>`;
     }
-    ctl = `<select id="${id}" data-k="${k}"><option value="">—</option>${ops.map((o) => `<option ${String(v) === String(o) ? "selected" : ""} value="${esc(o)}">${esc(String(o).replace(" (detallar en la nota)", ""))}</option>`).join("")}</select>`;
+    const etq = k === "ciclo_manual" ? CICLO_ETQ : null;
+    ctl = `<select id="${id}" data-k="${k}"><option value="">—</option>${ops.map((o) => `<option ${String(v) === String(o) ? "selected" : ""} value="${esc(o)}">${esc(etq && etq[o] ? etq[o] : String(o).replace(" (detallar en la nota)", ""))}</option>`).join("")}</select>`;
   } else if (f.type === "number" && k === "peso" && esLactante(calc())) {
     // Lactantes: el peso se ingresa en gramos y se guarda en kg
     return `<div class="campo" data-campo="${k}"><label for="${id}">Peso actual (g)</label><input type="number" inputmode="numeric" id="${id}" data-k="${k}" data-gramos min="300" max="30000" step="1" value="${vacio(v) ? "" : esc(Math.round(v * 1000))}"><span class="err" hidden></span><span class="ayuda">Lactantes: en gramos (por ejemplo, 3450). Se guarda como ${vacio(v) ? "kg" : esc(String(v).replace(".", ",")) + " kg"}.</span></div>`;
@@ -1400,8 +1409,9 @@ function actualizar() {
   out("EdadEv_Texto", R.EdadEv_M === "" ? "—" : esc(R.EdadEv_M + " meses (" + R.EdadEv_A + (R.EdadEv_A === 1 ? " año" : " años") + (R.EdadEv_M % 12 ? " " + (R.EdadEv_M % 12) + (R.EdadEv_M % 12 === 1 ? " mes" : " meses") : "") + ")"));
   out("Edad_Meses_Aprox", esc(t(R.Edad_Meses_Aprox)));
   out("Edad_Dec", R.Edad_Dec === "" ? "—" : R.Edad_Dec.toFixed(2).replace(".", ","));
-  out("Ciclo_Auto", esc(t(R.Ciclo_Auto)));
-  out("Ciclo", esc(t(R.Ciclo)) + (R.Ciclo_Manual && R.Ciclo_Manual !== "Automático" ? ' <span class="chip">sobrescrito</span>' : ""));
+  out("Ciclo_Auto", esc(CICLO_NOM[R.Ciclo_Auto] || t(R.Ciclo_Auto)));
+  out("Ciclo", esc(CICLO_NOM[R.Ciclo] || t(R.Ciclo)) + (R.Ciclo_Manual && R.Ciclo_Manual !== "Automático" ? ' <span class="chip">sobrescrito</span>' : "")
+    + (cicloDistinto(R) ? `<div class="aviso-g" style="margin-top:6px">⚠ Se eligió a mano <b>${esc(CICLO_NOM[R.Ciclo_Manual] || R.Ciclo_Manual)}</b>, pero por la edad (${esc(R.Edad_Texto)}) corresponde <b>${esc(CICLO_NOM[R.Ciclo_Auto])}</b>. Toda la evaluación (curvas, requerimientos, DNI y PD) se está haciendo como ${esc(CICLO_NOM[R.Ciclo_Manual] || R.Ciclo_Manual)}. <button class="btn peq" data-a="ciclo-auto">Volver a automático</button></div>` : ""));
   out("GrupoEtario", esc(t(R.GrupoEtario)));
   out("APGAR_Cls", R.APGAR_Cls ? pill(R.APGAR_Cls, Calc.estadoColor(R.APGAR_Cls, ESQ.colores)) : "—");
   out("Morisky", R.Morisky ? pill(R.Morisky, R.Morisky === "Adherente" ? "normal" : "riesgo") : "Responda las 4 preguntas");
@@ -1481,7 +1491,7 @@ function renderPanel(R) {
   const $pt = document.getElementById("ptRes"); if ($pt) $pt.textContent = [R.Calificacion_Nutricional && !/Falta|Ingrese/.test(R.Calificacion_Nutricional) ? R.Calificacion_Nutricional : "", typeof R.GET_Final === "number" ? Math.round(R.GET_Final).toLocaleString("es-CL") + " kcal" : ""].filter(Boolean).join(" · ");
   $p.innerHTML = `<h2>Resultados clave</h2><div class="kv">
     <div><span>Edad</span><b>${esc(R.Edad_Texto || "—")}</b></div>
-    <div><span>Ciclo vital · grupo etario</span><b>${esc(R.Ciclo || "—")}${R.GrupoEtario ? " · " + esc(R.GrupoEtario) : ""}</b></div>
+    <div><span>Ciclo vital · grupo etario</span><b>${esc(R.Ciclo || "—")}${R.GrupoEtario ? " · " + esc(R.GrupoEtario) : ""}</b>${cicloDistinto(R) ? `<span class="estado alterado" style="display:inline-block;margin-top:4px">⚠ Sobrescrito a mano: por edad es ${esc(R.Ciclo_Auto)}</span>` : ""}</div>
     ${R.Embarazada ? `<div><span>Gestante · semanas de gestación</span><b class="num">${R.SG !== "" ? R.SG + " SG" : "—"}${G.mult ? " · múltiple" : ""}</b></div>` : ""}
     ${R.Embarazada && G.enPre && G.enPre !== "Falta dato" ? `<div><span>Pregestacional · incremento</span><b>${esc(G.enPre)}${G.incCls && !/Falta|No aplica/.test(G.incCls) ? " · incremento " + esc(G.incCls.toLowerCase()) : ""}</b></div>` : ""}
     ${R.Embarazada && G.extra ? `<div><span>Kcal extra por embarazo</span><b class="num">${G.extra.toLocaleString("es-CL")} kcal/día</b></div>` : ""}
@@ -1707,6 +1717,7 @@ $app.addEventListener("click", async (e) => {
   else if (a === "rc-borrar") { const D = datos(), p = `rc_${pad2(+b.dataset.i)}_`; for (const f of ["tiempo", "hora", "prep", "grupo", "alim", "n", "g"]) delete D[p + f]; programarGuardado(); const y = window.scrollY; renderModulo(); actualizar(); window.scrollTo(0, y); }
   else if (a === "copiar-txt") { try { await navigator.clipboard.writeText(b.dataset.txt); toast("Texto copiado"); } catch (err) { toast("No se pudo copiar"); } }
   else if (a === "pd-editar") { asignar("pd_manual", calc().PD_Auto); const y = window.scrollY; renderModulo(); actualizar(); window.scrollTo(0, y); const t = document.getElementById("f_pd_manual"); if (t) t.focus(); }
+  else if (a === "ciclo-auto") { asignar("ciclo_manual", "Automático"); refrescarNav(); const y = window.scrollY; renderModulo(); actualizar(); window.scrollTo(0, y); toast("Ciclo vital en automático (según la edad)."); }
   else if (a === "dni-editar") { asignar("dni_manual", calc().DNI_Auto); const y = window.scrollY; renderModulo(); actualizar(); window.scrollTo(0, y); const t = document.getElementById("f_dni_manual"); if (t) t.focus(); }
   else if (a === "obj-usar") { const D = datos(); const i = [1, 2, 3, 4, 5].find((j) => vacio(D["obj_" + j])); if (!i) { toast("Ya hay 5 objetivos: edite o borre uno"); return; } asignar("obj_" + i, b.dataset.txt); const y = window.scrollY; renderModulo(); actualizar(); window.scrollTo(0, y); }
   else if (a === "guardar-paciente") { clearTimeout(tGuardar); await ejecutarGuardado(); toast(/^Guardado/.test($estado.textContent) ? "Paciente guardado" : $estado.textContent); }
