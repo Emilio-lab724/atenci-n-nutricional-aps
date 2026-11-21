@@ -1,0 +1,8 @@
+{
+  "name": "atencion-nutricional-aps",
+  "private": true,
+  "description": "Atención Nutricional APS — © 2026 Emilio Alejandro Espinoza Sotomayor. Todos los derechos reservados.",
+  "dependencies": {
+    "@vercel/blob": "0.27.3"
+  }
+}

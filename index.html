@@ -215,6 +215,19 @@ details.mas .mas-n { color: var(--muted); }
 .modal-fondo .acciones { display: flex; justify-content: flex-end; }
 table.fam input[type=text] { min-width: 220px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
 @media print { .actualizar, .modal-fondo, .novedades-btn { display: none !important; } }
+/* buzón de sugerencias */
+.sug-form { display: grid; gap: 10px; }
+.sug-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2, #333); }
+.sug-form select, .sug-form input, .sug-form textarea { font: inherit; font-weight: 400; padding: 7px 9px; border: 1px solid var(--line-strong, #bbb); border-radius: var(--r, 6px); background: #fff; color: #1a1a1a; }
+.sug-fila { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sug-trampa { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.sug-acc { gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.sug-acc a.btn { text-decoration: none; }
+.sug-lista { list-style: none; padding: 0; margin: 6px 0 0; } .modal-fondo .sug-lista li { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: 10px 12px; margin: 0 0 8px; }
+.sug-cab { margin-bottom: 4px; } .sug-txt { white-space: pre-wrap; margin: 4px 0 8px; } .sug-resp { margin-top: 6px; font-size: 13px; background: var(--surface-2, #f4f6f6); padding: 6px 8px; border-radius: 6px; }
+.sug-eval { display: grid; grid-template-columns: 150px 1fr auto; gap: 6px; } .sug-eval select, .sug-eval input { font: inherit; padding: 5px 7px; border: 1px solid var(--line-strong, #bbb); border-radius: 6px; }
+.sug-filtros { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; } .sug-admin-l { margin-top: 14px; text-align: right; }
+@media (max-width: 760px) { .sug-fila, .sug-eval { grid-template-columns: 1fr; } }
 /* etapa 8: R24 detallado y TFC */
 table.r24d td select { max-width: 150px; }
 table.r24d td input[type=text]:not(.hora) { min-width: 110px; }
@@ -469,6 +482,7 @@ table.pr td.v { font-family: var(--mono); font-size: 12.5px; white-space: pre-wr
     <div class="top-esp"></div>
     <span class="guardado" id="estadoGuardado" aria-live="polite"></span>
     <button class="link novedades-btn" data-a="ver-novedades" title="Ver los cambios de esta versión">Novedades</button>
+    <button class="link novedades-btn" data-a="sugerencias" title="Enviar una sugerencia o informar una falla">Sugerencias</button>
   </div>
   <div class="actualizar" id="avisoActualizar" hidden role="status"><span><b>Hay una versión nueva de la app.</b> Sus pacientes no se pierden: quedan guardados en este navegador.</span><button class="btn peq pri" data-a="actualizar-app">Actualizar ahora</button></div>
   <div class="aviso"><strong>Herramienta académica de práctica.</strong> Use solo datos ficticios o anonimizados. No reemplaza el juicio profesional.</div>
@@ -487,6 +501,7 @@ table.pr td.v { font-family: var(--mono); font-size: 12.5px; white-space: pre-wr
 <script src="etapa6.js?v=13"></script>
 <script src="etapa7.js?v=2"></script>
 <script src="excel.js?v=3"></script>
+<script src="sugerencias.js?v=1"></script>
 <script>
 "use strict";
 (async function () {
@@ -502,11 +517,13 @@ function nuevoId() { return "p" + Date.now().toString(36) + Math.random().toStri
 // ---------- datos ----------
 const VERSION_DATOS = "20";
 // Versión de la app: al publicar cambios se sube APP_VERSION aquí y en version.json, y se agrega una entrada en CAMBIOS
-const APP_VERSION = "2026-11-10.9";
+const APP_VERSION = "2026-11-21.1";
 // Autoría (se muestra al pie de la app, en las hojas impresas y en los Excel exportados)
 const AUTORIA = "© 2026 Emilio Alejandro Espinoza Sotomayor · Estudiante de Nutrición y Dietética, Universidad San Sebastián, sede De la Patagonia · Todos los derechos reservados. Prohibida su reproducción, distribución o modificación, total o parcial, sin autorización escrita del autor.";
 window.AUTORIA = AUTORIA;
 const CAMBIOS = [
+  { v: "2026-11-21.1", fecha: "21-11-2026", items: [
+    "Nuevo buzón de «Sugerencias» (arriba, junto a Novedades): escriba lo que necesita, una mejora o una falla que encontró. El administrador revisa cada envío y decide qué se agrega; en «Mis envíos» puede ver el estado y la respuesta."] },
   { v: "2026-11-10.9", fecha: "10-11-2026", items: [
     "Resumen de NNA: en vez del IMC se muestran los indicadores válidos para la edad con su puntaje Z y calificación (T/E siempre; P/E, P/T, IMC/E y PCe/E cuando corresponden), marcando el indicador que manda la calificación nutricional."] },
   { v: "2026-11-10.8", fecha: "10-11-2026", items: [
@@ -1641,6 +1658,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-a]"); if (!b || $app.contains(b)) return;
   const a = b.dataset.a;
   if (a === "ver-novedades") mostrarNovedades(true);
+  else if (a === "sugerencias") Sugerencias.abrir();
   else if (a === "cerrar-novedades") { document.getElementById("novedades")?.remove(); try { localStorage.setItem("ana_version_vista", APP_VERSION); } catch (err) {} }
   else if (a === "actualizar-app") { try { await ejecutarGuardado(); } catch (err) {} location.reload(); }
 });
@@ -2012,7 +2030,8 @@ catch (e) { st.pacientes = []; $estado.textContent = "No se pudo leer la lista d
 document.getElementById("pieAutor").textContent = AUTORIA;
 if (location.hash === "#ficha") history.replaceState(null, "", "#inicio");
 ruta();
-if (location.hash !== "#pruebas") mostrarNovedades(false);
+if (location.hash !== "#pruebas" && !/^#(admin-)?sugerencias$/.test(location.hash)) mostrarNovedades(false);
+Sugerencias.iniciar({ version: APP_VERSION, paginas: [...new Set(Object.values(navTitulos()))], toast });
 setInterval(revisarActualizacion, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarActualizacion(); });
 revisarActualizacion();
