@@ -43,12 +43,15 @@
       ["kcal/kg de peso usado", f1(R.Kcal_Kg), nna ? `Referencia ${f1(R.Kcal_Kg_Ref)} kcal/kg · adecuación ${isNum(R.Adec_Kcal) ? f0(R.Adec_Kcal) + " %" : "—"}` : `Peso real: ${f1(R.Kcal_Kg_Real)} kcal/kg`],
       ["Nomenclatura (PD)", pill(R.Nom_Kcal), nna ? "< 90 % hipo · 90-110 % normo · > 110 % hiper" : "kcal/kg de peso real: < 25 hipo · 25-30 normo · > 30 hiper"],
     ]);
+    h += (R.EN && R.EN.ExprFormula ? `<div class="calc-formula"><span>Cálculo${R.EN.ExprAjuste ? " de la fórmula" : ""}</span><code>${esc(R.EN.ExprFormula)} kcal/día</code>${R.EN.ExprAjuste ? `<span>Con ajuste</span><code>${esc(R.EN.ExprAjuste)} kcal/día</code>` : ""}</div>` : "");
     const filas = [];
+    const nCol = 6 + (aj ? 1 : 0) + (nna ? 2 : 0);
     for (const x of E.formulas) {
       if (x.aplica !== "Sí") continue;
       const us = x.nombre === usada;
       filas.push(`<tr class="${us ? "usada" : ""}"><td>${esc(x.nombre)}${x.nombre === sug ? ' <span class="chip">sugerida</span>' : ""}${us ? ' <span class="chip acc">usada</span>' : ""}</td>
         <td class="num">${f1(x.c)}</td><td class="num">${isNum(x.d) ? f2(x.d) : esc(x.d)}</td><td class="num">${x.e === "" ? "" : f0(x.e)}</td><td class="num">${aj ? f0(x.get) : `<b>${f0(x.get)}</b>`}</td>${aj ? `<td class="num"><b>${f0(x.getAj)}</b></td>` : ""}${nna ? `<td class="num">${isNum(adecDe(x.getAj)) ? f0(adecDe(x.getAj)) + " %" : "—"}</td><td>${pill(nomDe(adecDe(x.getAj)))}</td>` : ""}<td class="fuente-c">${esc(x.fuente)}</td></tr>`);
+      if (x.expr) filas.push(`<tr class="expr-row${us ? " usada" : ""}"><td colspan="${nCol}"><code>${esc(x.expr)} kcal/día</code></td></tr>`);
     }
     h += dl([
       ["Fórmula usada", esc(usada || "—") + (usada !== sug ? ` <span class="chip">elegida (sugerida: ${esc(sug)})</span>` : "")],

@@ -215,6 +215,13 @@ details.mas .mas-n { color: var(--muted); }
 .modal-fondo .acciones { display: flex; justify-content: flex-end; }
 table.fam input[type=text] { min-width: 220px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; }
 @media print { .actualizar, .modal-fondo, .novedades-btn { display: none !important; } }
+/* fórmula con valores reemplazados (requerimientos) */
+.calc-formula { margin: 10px 16px 6px; padding: 10px 12px; border: 1px solid var(--line, #ddd); border-left: 3px solid var(--acc, #0d5a5e); border-radius: 6px; background: var(--surface-2, #f4f6f6); display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline; }
+.calc-formula span { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink-3, #666); }
+.calc-formula code { font: 600 15px/1.4 var(--mono, ui-monospace, monospace); white-space: normal; overflow-wrap: anywhere; }
+tr.expr-row td { padding-top: 0 !important; border-top: 0 !important; } tr.expr-row code { font: 12.5px/1.4 var(--mono, ui-monospace, monospace); color: var(--ink-3, #555); overflow-wrap: anywhere; }
+.tabla-w tr:has(+ tr.expr-row) td { border-bottom: 0 !important; }
+@media (max-width: 760px) { .calc-formula { grid-template-columns: 1fr; } }
 /* buzón de sugerencias */
 .sug-form { display: grid; gap: 10px; }
 .sug-form label { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2, #333); }
@@ -493,13 +500,13 @@ table.pr td.v { font-family: var(--mono); font-size: 12.5px; white-space: pre-wr
 </div>
 <footer class="pie-autor" id="pieAutor"></footer>
 
-<script src="calc.js?v=24"></script>
+<script src="calc.js?v=25"></script>
 <script src="etapa2.js?v=12"></script>
-<script src="etapa3.js?v=7"></script>
+<script src="etapa3.js?v=8"></script>
 <script src="etapa4.js?v=1"></script>
 <script src="etapa5.js?v=2"></script>
 <script src="etapa6.js?v=13"></script>
-<script src="etapa7.js?v=2"></script>
+<script src="etapa7.js?v=3"></script>
 <script src="excel.js?v=3"></script>
 <script src="sugerencias.js?v=1"></script>
 <script>
@@ -517,11 +524,13 @@ function nuevoId() { return "p" + Date.now().toString(36) + Math.random().toStri
 // ---------- datos ----------
 const VERSION_DATOS = "20";
 // Versión de la app: al publicar cambios se sube APP_VERSION aquí y en version.json, y se agrega una entrada en CAMBIOS
-const APP_VERSION = "2026-11-21.1";
+const APP_VERSION = "2026-11-21.2";
 // Autoría (se muestra al pie de la app, en las hojas impresas y en los Excel exportados)
 const AUTORIA = "© 2026 Emilio Alejandro Espinoza Sotomayor · Estudiante de Nutrición y Dietética, Universidad San Sebastián, sede De la Patagonia · Todos los derechos reservados. Prohibida su reproducción, distribución o modificación, total o parcial, sin autorización escrita del autor.";
 window.AUTORIA = AUTORIA;
 const CAMBIOS = [
+  { v: "2026-11-21.2", fecha: "21-11-2026", items: [
+    "Requerimientos: se muestra la fórmula con los valores reemplazados, por ejemplo (15,057 × 70 + 692,2) × 1,4 = 2.444 kcal/día, para revisar que esté bien usada. Aparece destacada para la fórmula usada (con el ajuste ± % o kcal, si lo hay) y debajo del nombre de cada fórmula en la tabla comparativa. También en gestante y nodriza."] },
   { v: "2026-11-21.1", fecha: "21-11-2026", items: [
     "Nuevo buzón de «Sugerencias» (arriba, junto a Novedades): escriba lo que necesita, una mejora o una falla que encontró. El administrador revisa cada envío y decide qué se agrega; en «Mis envíos» puede ver el estado y la respuesta."] },
   { v: "2026-11-10.9", fecha: "10-11-2026", items: [

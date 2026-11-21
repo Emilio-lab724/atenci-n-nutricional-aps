@@ -79,6 +79,7 @@
     const aj = ctx.D && isNum(ctx.D.req_ajuste) ? ctx.D.req_ajuste : 0;
     if (aj) filas.push(["Ajuste manual", fm(aj, 0) + " kcal"]);
     return kpis([["GET final", f(R.GET_Final, 0) + " kcal/día", ""], ["Peso usado", fm(R.Peso_Usado, 1) + " kg", esc(R.PesoTipo)], ["kcal/kg de peso usado", f(R.Kcal_Kg, 1), ""], ["Nomenclatura (PD)", pill(R.Nom_Kcal), "Respecto de GEB × PAL ⚠"]])
+      + (R.EN && R.EN.ExprFormula ? `<div class="calc-formula"><span>Cálculo${R.EN.ExprAjuste ? " de la fórmula" : ""}</span><code>${esc(R.EN.ExprFormula)} kcal/día</code>${R.EN.ExprAjuste ? `<span>Con ajuste</span><code>${esc(R.EN.ExprAjuste)} kcal/día</code>` : ""}</div>` : "")
       + dl(filas.map(([k, v]) => [k, v]))
       + nota((G.es ? "Gestante" : "Nodriza") + ": GEB FAO/OMS/UNU 2004 × PAL" + (G.es ? " + kcal extra por embarazo (solo bajo peso o normal) + 1.000 kcal en embarazo múltiple desde la semana 20" : " + 500 kcal")
         + ". Menor de 18 años: tramo 18-30. Peso: " + (G.es ? "ideal (IMC 21,7 × talla²)." : "el de la planilla según el estado nutricional.") + " Fórmulas del adulto en «Ajustar el cálculo» no se aplican.");

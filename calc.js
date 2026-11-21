@@ -640,47 +640,58 @@
     } else { R.Krick_Factor = "No aplica"; R.Krick_Crec = "No aplica"; }
     // --- tabla comparativa de fórmulas ---
     const F = [];
-    const fila = (nombre, aplica, c, d, e, get, fuente) => {
+    const fila = (nombre, aplica, c, d, e, get, fuente, ex) => {
       let g; if (!aplica) g = "No aplica"; else { try { g = get(); if (!isNum(g)) g = "—"; } catch (x) { g = "—"; } }
-      F.push({ nombre, aplica: aplica ? "Sí" : "No", c: aplica ? c : "", d: aplica ? d : "", e: aplica ? e : "", get: g, fuente });
+      let expr = ""; if (aplica && ex && isNum(g)) { try { expr = ex() + " = " + nF(g, 0); } catch (x) { expr = ""; } }
+      F.push({ nombre, aplica: aplica ? "Sí" : "No", c: aplica ? c : "", d: aplica ? d : "", e: aplica ? e : "", get: g, fuente, expr });
     };
+    // Fórmula con los valores reemplazados, para revisar el cálculo (ej.: (15,057 × 70 + 692,2) × 1,4 = 2.444)
+    const nF = (v, d) => (isNum(v) ? Number(v).toLocaleString("es-CL", { minimumFractionDigits: 0, maximumFractionDigits: d === undefined ? 3 : d }) : "—");
+    const lin = (a, x, b) => nF(a) + " × " + nF(x, 2) + (b < 0 ? " − " : " + ") + nF(Math.abs(b));
+    const crecTxt = (cr) => (isNum(cr) && cr ? " + " + nF(cr, 1) + " (crecimiento)" : "");
     const lact = nna && LT(aprox, 12) && hayP, may1 = nna && GE(aprox, 12) && isNum(aprox) && hayP;
     const Pn = num0(P), Tm = num0(R.Talla_m);
     // TEE < 1 año
-    { const c = AL === "Fórmula láctea" ? 82.6 * Pn - 29 : AL === "Mixta" ? 88.3 * Pn - 95.4 : 92.8 * Pn - 152;
-      fila(LISTA_FORMULAS[0], lact, c, 1, R.Costo_Crec, () => xr(c * 1 + R.Costo_Crec, 0), "Consenso p. 22-23"); }
+    { const k = AL === "Fórmula láctea" ? [82.6, -29] : AL === "Mixta" ? [88.3, -95.4] : [92.8, -152], c = k[0] * Pn + k[1];
+      fila(LISTA_FORMULAS[0], lact, c, 1, R.Costo_Crec, () => xr(c * 1 + R.Costo_Crec, 0), "Consenso p. 22-23", () => "(" + lin(k[0], Pn, k[1]) + ")" + crecTxt(R.Costo_Crec)); }
     // Método rápido < 1 año
     { const r = t3 && lact ? t3.rap1[Math.max(1, Math.min(12, aprox))] : null, j = (AL === "Fórmula láctea" ? 3 : AL === "Mixta" ? 5 : 1) - 1 + (sx === "F" ? 1 : 0);
-      const c = r ? r[j] : NaN; fila(LISTA_FORMULAS[1], lact, c, P, "", () => xr(c * Pn, 0), "Consenso p. 24; Clase 4 p. 33"); }
+      const c = r ? r[j] : NaN; fila(LISTA_FORMULAS[1], lact, c, P, "", () => xr(c * Pn, 0), "Consenso p. 24; Clase 4 p. 33", () => nF(c) + " kcal/kg × " + nF(Pn, 2) + " kg"); }
     // TEE ≥ 1 año
-    { const c = M ? 310.2 + 63.3 * Pn - 0.263 * Pn * Pn : 263.4 + 65.3 * Pn - 0.454 * Pn * Pn;
-      fila(LISTA_FORMULAS[2], may1, c, 1, R.Costo_Crec, () => xr(c * 1 + R.Costo_Crec, 0), "Consenso p. 25-26"); }
+    { const k = M ? [310.2, 63.3, 0.263] : [263.4, 65.3, 0.454], c = k[0] + k[1] * Pn - k[2] * Pn * Pn;
+      fila(LISTA_FORMULAS[2], may1, c, 1, R.Costo_Crec, () => xr(c * 1 + R.Costo_Crec, 0), "Consenso p. 25-26",
+        () => "(" + nF(k[0]) + " + " + nF(k[1]) + " × " + nF(Pn, 2) + " − " + nF(k[2]) + " × " + nF(Pn, 2) + "²)" + crecTxt(R.Costo_Crec)); }
     // GEB OMS × PAL
-    const gebOMS = LT(edad, 3) ? (M ? 59.512 * Pn - 30.4 : 58.317 * Pn - 31.1) : LT(edad, 10) ? (M ? 22.706 * Pn + 504.3 : 20.315 * Pn + 485.9) : (M ? 17.686 * Pn + 658.2 : 13.384 * Pn + 692.6);
-    fila(LISTA_FORMULAS[3], may1, gebOMS, R.PAL_NNA, R.Costo_Crec, () => xr(gebOMS * num0(R.PAL_NNA) + R.Costo_Crec, 0), "Consenso p. 27-30");
+    const kOMS = LT(edad, 3) ? (M ? [59.512, -30.4] : [58.317, -31.1]) : LT(edad, 10) ? (M ? [22.706, 504.3] : [20.315, 485.9]) : (M ? [17.686, 658.2] : [13.384, 692.6]);
+    const gebOMS = kOMS[0] * Pn + kOMS[1], gebOMSTxt = "(" + lin(kOMS[0], Pn, kOMS[1]) + ")";
+    fila(LISTA_FORMULAS[3], may1, gebOMS, R.PAL_NNA, R.Costo_Crec, () => xr(gebOMS * num0(R.PAL_NNA) + R.Costo_Crec, 0), "Consenso p. 27-30", () => gebOMSTxt + " × " + nF(R.PAL_NNA) + crecTxt(R.Costo_Crec));
     // Método rápido 1-17
     const rap2 = nna && GE(aprox, 12) && isNum(aprox) && LT(edad, 18) && hayP;
     { const r = t3 && rap2 ? t3.rap2[Math.min(Math.max(edad, 1), 17)] : null, c = r ? r[M ? 0 : 1] : NaN;
-      fila(LISTA_FORMULAS[4], rap2, c, R.Ajuste_Rapido, "", () => xr(c * Pn * R.Ajuste_Rapido, 0), "Consenso p. 30-31; Clase 4 p. 51"); }
+      fila(LISTA_FORMULAS[4], rap2, c, R.Ajuste_Rapido, "", () => xr(c * Pn * R.Ajuste_Rapido, 0), "Consenso p. 30-31; Clase 4 p. 51",
+        () => nF(c) + " kcal/kg × " + nF(Pn, 2) + " kg" + (R.Ajuste_Rapido !== 1 ? " × " + nF(R.Ajuste_Rapido) + (R.Ajuste_Rapido < 1 ? " (−15 %)" : " (+15 %)") : "")); }
     // Schofield peso
-    { const c = LT(edad, 3) ? (M ? 59.48 * Pn - 30.33 : 58.29 * Pn - 31.05) : LT(edad, 10) ? (M ? 22.7 * Pn + 505 : 20.3 * Pn + 486) : (M ? 13.4 * Pn + 693 : 17.7 * Pn + 659);
-      fila(LISTA_FORMULAS[5], may1, c, R.PAL_NNA, R.Costo_Crec, () => xr(c * num0(R.PAL_NNA) + R.Costo_Crec, 0), "Consenso p. 36"); }
+    { const k = LT(edad, 3) ? (M ? [59.48, -30.33] : [58.29, -31.05]) : LT(edad, 10) ? (M ? [22.7, 505] : [20.3, 486]) : (M ? [13.4, 693] : [17.7, 659]), c = k[0] * Pn + k[1];
+      fila(LISTA_FORMULAS[5], may1, c, R.PAL_NNA, R.Costo_Crec, () => xr(c * num0(R.PAL_NNA) + R.Costo_Crec, 0), "Consenso p. 36", () => "(" + lin(k[0], Pn, k[1]) + ") × " + nF(R.PAL_NNA) + crecTxt(R.Costo_Crec)); }
     // Schofield peso y talla
-    const schPT = LT(edad, 3) ? (M ? 0.167 * Pn + 1517.4 * Tm - 617.6 : 16.25 * Pn + 1023.2 * Tm - 413.5) : LT(edad, 10) ? (M ? 19.6 * Pn + 130.3 * Tm + 414.9 : 16.97 * Pn + 161.8 * Tm + 371.2) : (M ? 16.25 * Pn + 137.2 * Tm + 515.5 : 8.365 * Pn + 465 * Tm + 200);
+    const kPT = LT(edad, 3) ? (M ? [0.167, 1517.4, -617.6] : [16.25, 1023.2, -413.5]) : LT(edad, 10) ? (M ? [19.6, 130.3, 414.9] : [16.97, 161.8, 371.2]) : (M ? [16.25, 137.2, 515.5] : [8.365, 465, 200]);
+    const schPT = kPT[0] * Pn + kPT[1] * Tm + kPT[2];
+    const schPTTxt = "(" + nF(kPT[0]) + " × " + nF(Pn, 2) + " + " + nF(kPT[1]) + " × " + nF(Tm, 3) + " m" + (kPT[2] < 0 ? " − " : " + ") + nF(Math.abs(kPT[2])) + ")";
     const ptA = may1 && R.Talla_m !== "";
-    fila(LISTA_FORMULAS[6], ptA, schPT, R.PAL_NNA, R.Costo_Crec, () => xr(schPT * num0(R.PAL_NNA) + R.Costo_Crec, 0), "Consenso p. 36");
+    fila(LISTA_FORMULAS[6], ptA, schPT, R.PAL_NNA, R.Costo_Crec, () => xr(schPT * num0(R.PAL_NNA) + R.Costo_Crec, 0), "Consenso p. 36", () => schPTTxt + " × " + nF(R.PAL_NNA) + crecTxt(R.Costo_Crec));
     // Parálisis cerebral (Planilla_NNA)
     const kA = hayP && pc && GE(aprox, 12) && isNum(aprox);
-    fila(LISTA_FORMULAS[7], kA, gebOMS, R.Krick_Factor, R.Krick_Crec, () => xr(gebOMS * num0(R.Krick_Factor) + num0(R.Krick_Crec), 0), "Krick 1992: (MB × tono × actividad) + crecimiento. ⚠ MB = GEB OMS; tono sumado al FA (indicación docente)");
-    fila(LISTA_FORMULAS[8], kA && R.Talla_m !== "", schPT, R.Krick_Factor, R.Krick_Crec, () => xr(schPT * num0(R.Krick_Factor) + num0(R.Krick_Crec), 0), "Krick 1992 con MB por Schofield peso-talla (Consenso p. 36)");
+    fila(LISTA_FORMULAS[7], kA, gebOMS, R.Krick_Factor, R.Krick_Crec, () => xr(gebOMS * num0(R.Krick_Factor) + num0(R.Krick_Crec), 0), "Krick 1992: (MB × tono × actividad) + crecimiento. ⚠ MB = GEB OMS; tono sumado al FA (indicación docente)", () => gebOMSTxt + " × " + nF(R.Krick_Factor) + (isNum(R.Krick_Crec) && R.Krick_Crec ? " + " + nF(R.Krick_Crec, 0) + " (crecimiento)" : ""));
+    fila(LISTA_FORMULAS[8], kA && R.Talla_m !== "", schPT, R.Krick_Factor, R.Krick_Crec, () => xr(schPT * num0(R.Krick_Factor) + num0(R.Krick_Crec), 0), "Krick 1992 con MB por Schofield peso-talla (Consenso p. 36)", () => schPTTxt + " × " + nF(R.Krick_Factor) + (isNum(R.Krick_Crec) && R.Krick_Crec ? " + " + nF(R.Krick_Crec, 0) + " (crecimiento)" : ""));
     { const cA = R.Talla_cm !== "" && pc && GE(edad, 5) && LE(edad, 11), c = Act === "Deambula" ? 13.9 : 11.1;
-      fila(LISTA_FORMULAS[9], cA, c, R.Talla_cm, "", () => xr(c * R.Talla_cm, 0), "Culley 1969: 13,9 kcal/cm (deambula con disfunción motora) · 11,1 kcal/cm (no deambula)"); }
+      fila(LISTA_FORMULAS[9], cA, c, R.Talla_cm, "", () => xr(c * R.Talla_cm, 0), "Culley 1969: 13,9 kcal/cm (deambula con disfunción motora) · 11,1 kcal/cm (no deambula)", () => nF(c) + " kcal/cm × " + nF(R.Talla_cm, 1) + " cm"); }
     // Adulto y adulto mayor
     const ad = hayP && adam;
-    { const c = LT(edad, 30) ? (M ? 15.057 * Pn + 692.2 : 14.818 * Pn + 486.6) : LT(edad, 60) ? (M ? 11.472 * Pn + 873.1 : 8.126 * Pn + 845.6) : (M ? 11.711 * Pn + 587.7 : 9.082 * Pn + 658.5);
+    { const k = LT(edad, 30) ? (M ? [15.057, 692.2] : [14.818, 486.6]) : LT(edad, 60) ? (M ? [11.472, 873.1] : [8.126, 845.6]) : (M ? [11.711, 587.7] : [9.082, 658.5]), c = k[0] * Pn + k[1];
       const d = R.Factor_AF * R.Factor_Pat;
-      fila(LISTA_FORMULAS[10], ad, c, d, "", () => xr(c * d, 0), "Consenso p. 7 y 37; Consenso Nutrición Clínica Adulto USS 2018 (Documento de trabajo n° 42) p. 6-8 (indica peso ideal)"); }
-    fila(LISTA_FORMULAS[11], ad, R.KcalKg_Fact, P, "", () => xr(R.KcalKg_Fact * Pn, 0), "Consenso Nutrición Clínica Adulto USS 2018 (Documento de trabajo n° 42) p. 6");
+      fila(LISTA_FORMULAS[10], ad, c, d, "", () => xr(c * d, 0), "Consenso p. 7 y 37; Consenso Nutrición Clínica Adulto USS 2018 (Documento de trabajo n° 42) p. 6-8 (indica peso ideal)",
+        () => "(" + lin(k[0], Pn, k[1]) + ") × " + nF(R.Factor_AF) + (R.Factor_Pat !== 1 ? " × " + nF(R.Factor_Pat) + " (factor patológico)" : "")); }
+    fila(LISTA_FORMULAS[11], ad, R.KcalKg_Fact, P, "", () => xr(R.KcalKg_Fact * Pn, 0), "Consenso Nutrición Clínica Adulto USS 2018 (Documento de trabajo n° 42) p. 6", () => nF(R.KcalKg_Fact) + " kcal/kg × " + nF(Pn, 2) + " kg");
     E.formulas = F;
     const fx = (n) => F.find((f) => f.nombre === n);
     // --- requerimiento seleccionado ---
@@ -695,6 +706,9 @@
     const conAj = (g) => (isNum(g) ? xr(g * (1 + E.AjustePct / 100) + E.Ajuste, 0) : "");
     for (const x of F) x.getAj = x.aplica === "Sí" ? conAj(x.get) : "";
     R.GET_Final = isNum(R.GET_Calc) ? conAj(R.GET_Calc) : "";
+    E.ExprFormula = fx(R.Formula_Usada) ? fx(R.Formula_Usada).expr : "";
+    E.ExprAjuste = isNum(R.GET_Calc) && (E.AjustePct || E.Ajuste) ? nF(R.GET_Calc, 0) + (E.AjustePct ? " × " + nF(1 + E.AjustePct / 100, 2) + " (" + (E.AjustePct > 0 ? "+" : "−") + nF(Math.abs(E.AjustePct), 1) + " %)" : "")
+      + (E.Ajuste ? (E.Ajuste < 0 ? " − " : " + ") + nF(Math.abs(E.Ajuste), 0) + " kcal" : "") + " = " + nF(R.GET_Final, 0) : "";
     // Gestante y nodriza: GEB FAO/OMS/UNU 2004 × PAL (< 18 años: tramo 18-30) + kcal extra por embarazo / + 1.000 kcal múltiple desde la semana 20 / + 500 kcal nodriza
     if (gn && hayP) {
       const e = R.EdadEv_A, Pg = num0(P);
@@ -705,6 +719,10 @@
       R.Formula_Usada = GS.es ? "Gestante: GEB FAO/OMS/UNU 2004 × PAL + kcal extra" : "Nodriza: GEB FAO/OMS/UNU 2004 × PAL + 500 kcal";
       R.GET_Calc = GS.gebPal + (GS.es ? GS.extra + GS.multKcal : GS.nodKcal);
       R.GET_Final = xr(R.GET_Calc + E.Ajuste, 0);
+      const ke = LT(e, 30) || e === "" ? [14.818, 486.6] : LT(e, 60) ? [8.126, 845.6] : [9.082, 658.5];
+      E.ExprFormula = "(" + lin(ke[0], Pg, ke[1]) + ") × " + nF(R.Factor_AF) + (GS.es ? (GS.extra ? " + " + nF(GS.extra, 0) + " (extra embarazo)" : "") + (GS.multKcal ? " + " + nF(GS.multKcal, 0) + " (múltiple)" : "") : " + 500 (nodriza)")
+        + " = " + nF(R.GET_Calc, 0);
+      E.ExprAjuste = E.Ajuste ? nF(R.GET_Calc, 0) + (E.Ajuste < 0 ? " − " : " + ") + nF(Math.abs(E.Ajuste), 0) + " kcal = " + nF(R.GET_Final, 0) : "";
     }
     R.Kcal_Kg = isNum(R.GET_Final) && isNum(P) && P !== 0 ? R.GET_Final / P : "—";
     R.Kcal_Kg_Ref = (() => {
