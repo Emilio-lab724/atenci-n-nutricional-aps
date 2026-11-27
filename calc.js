@@ -411,7 +411,8 @@
       R.Edad_Texto = (a > 0 ? a + (a === 1 ? " año" : " años") + ", " : "") +
         m + (m === 1 ? " mes" : " meses") + " y " + d + (d === 1 ? " día" : " días");
     } else R.Edad_Texto = "";
-    R.Ciclo_Auto = R.Edad_Anios === "" ? "" : R.Edad_Anios < 19 ? "NNA" : R.Edad_Anios < 65 ? "AD" : "AM";
+    // Decisión docente (27-11-2026): adulto desde los 18 años cumplidos. La planilla usa < 19 → NNA (se conserva en modo planilla para las pruebas).
+    R.Ciclo_Auto = R.Edad_Anios === "" ? "" : R.Edad_Anios < (PLANILLA ? 19 : 18) ? "NNA" : R.Edad_Anios < 65 ? "AD" : "AM";
     R.Ciclo_Manual = S(D.ciclo_manual);
     R.Ciclo = R.Ciclo_Manual === "" || R.Ciclo_Manual === "Automático" ? R.Ciclo_Auto : R.Ciclo_Manual;
     const C = R.Ciclo;

@@ -500,7 +500,7 @@ table.pr td.v { font-family: var(--mono); font-size: 12.5px; white-space: pre-wr
 </div>
 <footer class="pie-autor" id="pieAutor"></footer>
 
-<script src="calc.js?v=25"></script>
+<script src="calc.js?v=26"></script>
 <script src="etapa2.js?v=12"></script>
 <script src="etapa3.js?v=8"></script>
 <script src="etapa4.js?v=1"></script>
@@ -522,13 +522,15 @@ function fechaCL(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ""); return
 function nuevoId() { return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 
 // ---------- datos ----------
-const VERSION_DATOS = "21";
+const VERSION_DATOS = "22";
 // Versión de la app: al publicar cambios se sube APP_VERSION aquí y en version.json, y se agrega una entrada en CAMBIOS
-const APP_VERSION = "2026-11-21.3";
+const APP_VERSION = "2026-11-27.1";
 // Autoría (se muestra al pie de la app, en las hojas impresas y en los Excel exportados)
 const AUTORIA = "© 2026 Emilio Alejandro Espinoza Sotomayor · Estudiante de Nutrición y Dietética, Universidad San Sebastián, sede De la Patagonia · Todos los derechos reservados. Prohibida su reproducción, distribución o modificación, total o parcial, sin autorización escrita del autor.";
 window.AUTORIA = AUTORIA;
 const CAMBIOS = [
+  { v: "2026-11-27.1", fecha: "27-11-2026", items: [
+    "Ciclo vital: se considera adulto (AD) desde los 18 años cumplidos; NNA es hasta los 17 años 11 meses. Con 18 años se evalúa con IMC de adulto, fórmulas de requerimiento de adulto y el DNI y la PD de adulto. Si un docente indica otra cosa, se puede cambiar en «Sobrescribir ciclo vital»."] },
   { v: "2026-11-21.3", fecha: "21-11-2026", items: [
     "Ciclo vital: «Sobrescribir ciclo vital» ahora dice qué es cada opción (AD = adulto 19-64 años, no adolescente). Un adolescente de 10 a 18 años es NNA y se calcula solo según la edad.",
     "Si el ciclo vital se cambió a mano y no calza con la edad, aparece un aviso en Datos del paciente y en el panel de resultados, con un botón «Volver a automático».",
@@ -999,7 +1001,7 @@ function opciones(f, v) {
   return typeof v === "string" && v && !o.includes(v) ? o.concat([v]) : o;
 }
 // Etiquetas claras del ciclo vital (AD se confundía con «adolescente»)
-const CICLO_ETQ = { "Automático": "Automático (según la edad)", NNA: "NNA · niño, niña o adolescente (< 19 años)", AD: "AD · adulto (19-64 años)", AM: "AM · adulto mayor (≥ 65 años)" };
+const CICLO_ETQ = { "Automático": "Automático (según la edad)", NNA: "NNA · niño, niña o adolescente (< 18 años)", AD: "AD · adulto (18-64 años)", AM: "AM · adulto mayor (≥ 65 años)" };
 const CICLO_NOM = { NNA: "NNA (niño, niña o adolescente)", AD: "AD (adulto)", AM: "AM (adulto mayor)" };
 function cicloDistinto(R) { return R.Ciclo_Manual && R.Ciclo_Manual !== "Automático" && R.Ciclo_Auto && R.Ciclo_Manual !== R.Ciclo_Auto; }
 function campoHTML(k) {
